@@ -17,8 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - `task()` now accepts a `position` keyword argument, matching the `load()`
   signature. Examples can override the start position without dropping down to
   `load()`.
-- Declare `license = "MIT"` in `pyproject.toml` (PEP 639) alongside the
-  classifier.
+- Declare `license = "MIT"` in `pyproject.toml` (PEP 639) and drop the license
+  classifier; declaring both breaks modern setuptools builds.
 
 ### Fixed
 - `load_world_config_from_url()` now rejects non-http(s) schemes up front,
