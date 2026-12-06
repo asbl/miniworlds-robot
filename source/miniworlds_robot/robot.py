@@ -94,5 +94,9 @@ class Robot:
         return False
 
 
+# "position" is a property, so it is not part of the ability method table.
+ABILITY_NAMES = frozenset(Robot._ABILITY_METHODS) | {"position"}
+
+
 def _create_robot(config: RobotConfig, world: RobotWorld, position: Position = (0, 0)) -> Robot:
     return Robot(_RobotBody(position, world=world, config=config), world)

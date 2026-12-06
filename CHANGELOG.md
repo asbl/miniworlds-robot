@@ -3,6 +3,23 @@
 All notable changes to `miniworlds-robot` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.2.0] - 2026-12-05
+
+### Added
+- `WorldConfig.concept` carries the optional `concept` metadata of the JSON
+  world format, so a world catalogue can group worlds by programming concept.
+
+### Changed
+- **Breaking for world authors:** `world_config_from_json()` now rejects unknown
+  JSON fields instead of silently ignoring them. This applies to the world
+  object, to every entry of `objects` / `target.objects` and to the `target`
+  object, so a typo such as `"colums"` no longer produces a default-sized world
+  without any warning.
+- `world_config_from_json()` validates object `kind` values against the known
+  object types and `robot_abilities` entries against the known ability names.
+  Both failed late before: an unknown kind raised while loading, an unknown
+  ability only surfaced as an `AttributeError` in the learner's program.
+
 ## [0.1.5] - 2026-07-07
 
 ### Added
