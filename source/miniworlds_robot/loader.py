@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 from miniworlds_robot.config import ROBOT_CONFIGS, WORLD_CONFIGS, RobotConfig, WorldConfig
 from miniworlds_robot.config import ObjectConfig, TargetConfig
-from miniworlds_robot.robot import Robot, _create_robot
+from miniworlds_robot.robot import ABILITY_NAMES, Robot, _create_robot
 from miniworlds_robot.world import Leaf, Mushroom, Position, RobotWorld, Tree
 
 
@@ -17,6 +17,28 @@ OBJECT_TYPES = {
     "mushroom": Mushroom,
     "tree": Tree,
 }
+
+KNOWN_WORLD_FIELDS = frozenset(
+    {
+        "name",
+        "concept",
+        "columns",
+        "rows",
+        "tile_size",
+        "background",
+        "debug",
+        "objects",
+        "target",
+        "robot_abilities",
+        "start_position",
+    }
+)
+
+KNOWN_OBJECT_FIELDS = frozenset({"kind", "position"})
+
+KNOWN_TARGET_FIELDS = frozenset(
+    {"robot_position", "robot_direction", "robot_steps", "objects"}
+)
 
 
 def _is_url(value: str) -> bool:
@@ -63,9 +85,21 @@ def _objects_from_json(value: Any, field_name: str) -> tuple[ObjectConfig, ...]:
     for index, item in enumerate(value):
         if not isinstance(item, dict):
             raise ValueError(f"{field_name}[{index}] must be an object")
+        unknown_keys = sorted(set(item) - KNOWN_OBJECT_FIELDS)
+        if unknown_keys:
+            raise ValueError(
+                f"{field_name}[{index}] has unknown field(s) "
+                f"{', '.join(unknown_keys)}; known fields are "
+                f"{', '.join(sorted(KNOWN_OBJECT_FIELDS))}"
+            )
         kind = item.get("kind")
         if not isinstance(kind, str):
             raise ValueError(f"{field_name}[{index}].kind must be a string")
+        if kind not in OBJECT_TYPES:
+            raise ValueError(
+                f"{field_name}[{index}].kind must be one of "
+                f"{', '.join(sorted(OBJECT_TYPES))}, got {kind!r}"
+            )
         objects.append(
             ObjectConfig(
                 kind,
@@ -80,6 +114,12 @@ def _target_from_json(value: Any) -> TargetConfig:
         return TargetConfig()
     if not isinstance(value, dict):
         raise ValueError("target must be an object")
+    unknown_keys = sorted(set(value) - KNOWN_TARGET_FIELDS)
+    if unknown_keys:
+        raise ValueError(
+            f"target has unknown field(s) {', '.join(unknown_keys)}; "
+            f"known fields are {', '.join(sorted(KNOWN_TARGET_FIELDS))}"
+        )
     kwargs: dict[str, Any] = {}
     if "robot_position" in value and value["robot_position"] is not None:
         kwargs["robot_position"] = _position_from_json(
@@ -112,8 +152,20 @@ def world_config_from_json(data: str | bytes | dict[str, Any]) -> WorldConfig:
     if not isinstance(name, str) or not name:
         raise ValueError("name must be a non-empty string")
 
+    unknown_fields = sorted(set(data) - KNOWN_WORLD_FIELDS)
+    if unknown_fields:
+        raise ValueError(
+            f"Unknown RobotWorld JSON field(s): {', '.join(unknown_fields)}; "
+            f"known fields are {', '.join(sorted(KNOWN_WORLD_FIELDS))}"
+        )
+
     config = WorldConfig(name=name)
     changes: dict[str, Any] = {}
+    if data.get("concept") is not None:
+        concept = data["concept"]
+        if not isinstance(concept, str) or not concept:
+            raise ValueError("concept must be a non-empty string")
+        changes["concept"] = concept
     for field_name in ("columns", "rows", "tile_size"):
         if field_name in data:
             value = data[field_name]
@@ -136,6 +188,13 @@ def world_config_from_json(data: str | bytes | dict[str, Any]) -> WorldConfig:
             isinstance(item, str) for item in robot_abilities
         ):
             raise ValueError("robot_abilities must be a list of strings")
+        unknown_abilities = sorted(set(robot_abilities) - ABILITY_NAMES)
+        if unknown_abilities:
+            raise ValueError(
+                f"robot_abilities contains unknown value(s) "
+                f"{', '.join(repr(item) for item in unknown_abilities)}; "
+                f"known abilities are {', '.join(sorted(ABILITY_NAMES))}"
+            )
         changes["robot_abilities"] = frozenset(robot_abilities)
     if "start_position" in data and data["start_position"] is not None:
         changes["start_position"] = _position_from_json(

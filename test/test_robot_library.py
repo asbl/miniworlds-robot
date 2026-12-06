@@ -183,6 +183,46 @@ def test_world_config_can_be_loaded_from_json():
     assert world.robot_abilities == frozenset({"step", "position"})
 
 
+def test_world_config_rejects_unknown_json_fields():
+    with pytest.raises(ValueError, match="Unknown RobotWorld JSON field"):
+        world_config_from_json({"name": "typo-world", "colums": 4})
+
+
+def test_world_config_rejects_unknown_object_kind():
+    with pytest.raises(ValueError, match="kind must be one of leaf, mushroom, tree"):
+        world_config_from_json(
+            {"name": "bad-kind", "objects": [{"kind": "drache", "position": [1, 1]}]}
+        )
+
+
+def test_world_config_rejects_unknown_object_fields():
+    with pytest.raises(ValueError, match=r"objects\[0\] has unknown field"):
+        world_config_from_json(
+            {
+                "name": "bad-object-field",
+                "objects": [{"kind": "leaf", "position": [1, 1], "color": "red"}],
+            }
+        )
+
+
+def test_world_config_rejects_unknown_robot_ability():
+    with pytest.raises(ValueError, match="robot_abilities contains unknown value"):
+        world_config_from_json(
+            {"name": "bad-ability", "robot_abilities": ["step", "turn_lft"]}
+        )
+
+
+def test_world_config_rejects_unknown_target_fields():
+    with pytest.raises(ValueError, match="target has unknown field"):
+        world_config_from_json({"name": "bad-target", "target": {"steps": 4}})
+
+
+def test_world_config_reads_concept_metadata():
+    config = world_config_from_json({"name": "concept-world", "concept": "loops"})
+
+    assert config.concept == "loops"
+
+
 def test_world_config_can_be_loaded_from_github_blob_url():
     class Response:
         def __enter__(self):

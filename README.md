@@ -56,3 +56,26 @@ world, robot = load(
     "https://github.com/asbl/miniworlds-robot-worlds/blob/main/worlds/01-sequences/sequence_01_straight_line.json"
 )
 ```
+
+## World JSON format
+
+`world_config_from_json()` reads this format. Unknown fields are rejected at
+every level, so typos fail loudly instead of silently falling back to defaults.
+
+| Field | Type | Default | Meaning |
+|-------|------|---------|---------|
+| `name` | `str` | required | World name, also used as the config identifier |
+| `concept` | `str` | `None` | Optional grouping metadata, e.g. `"loops"` |
+| `columns` | `int` | `10` | Grid width in tiles |
+| `rows` | `int` | `10` | Grid height in tiles |
+| `tile_size` | `int` | `40` | Tile edge length in pixels |
+| `background` | RGB(A) integers | light green | Background colour in debug mode |
+| `debug` | `bool` | `False` | Start in the plain block visual mode |
+| `objects` | list of `{"kind", "position"}` | `[]` | Pre-placed actors; `kind` is `leaf`, `mushroom` or `tree` |
+| `target` | object | empty | Win condition, see below |
+| `robot_abilities` | list of ability names | `step`, `turn_left`, `turn_right` | Abilities the robot exposes |
+| `start_position` | `[int, int]` | `None` | Start tile used by `load()`; `load_robot()` ignores it |
+
+`target` accepts `robot_position`, `robot_direction`, `robot_steps` and
+`objects`. Any field that is omitted is not checked, so
+`{"robot_position": [5, 1]}` alone only requires the robot to reach that tile.

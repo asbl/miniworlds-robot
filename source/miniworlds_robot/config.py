@@ -31,6 +31,7 @@ class TargetConfig:
 @dataclass(frozen=True)
 class WorldConfig:
     name: str
+    concept: str | None = None
     columns: int = 10
     rows: int = 10
     tile_size: int = 40
